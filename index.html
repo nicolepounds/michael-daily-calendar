@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Schedule">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23A0522D'/%3E%3Ctext x='90' y='120' font-size='96' text-anchor='middle' fill='%23FBF6EC' font-family='Georgia,serif'%3E9%3C/text%3E%3C/svg%3E">
+<title>Tomorrow's Schedule</title>
+<style>
+  :root{
+    color-scheme: light;
+    --sand:#F4EDDF; --cream:#FBF6EC; --paper:#FFFDF8;
+    --clay:#A0522D; --clay-d:#7C3E20; --terra:#C1745A; --olive:#6B705C;
+    --gold:#B8893B; --ink:#3A3226; --ink-2:#6E6253; --line:#E3D8C2;
+    --shadow:0 1px 2px rgba(75,55,30,.08),0 8px 24px rgba(75,55,30,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--sand);color:var(--ink);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-text-size-adjust:100%;}
+  .wrap{max-width:780px;margin:0 auto;padding:20px 16px 70px;}
+  h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.2px;color:var(--clay-d)}
+  .sub{color:var(--ink-2);font-size:13px;margin:3px 0 2px}
+  .gen{color:var(--gold);font-size:11.5px;margin:0 0 16px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);margin-bottom:14px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .dot.pc{background:var(--clay)} .dot.law{background:var(--olive)}
+  .allday{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+  .chip{background:var(--cream);border:1px solid var(--line);border-radius:999px;
+    padding:6px 12px;font-size:12px;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  .group-label{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:var(--gold);
+    font-weight:700;margin:18px 2px 8px}
+  .mtg{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--clay);
+    border-radius:12px;padding:14px 15px;margin-bottom:10px;box-shadow:var(--shadow);cursor:pointer}
+  .mtg.law{border-left-color:var(--olive)}
+  .mtg .row1{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .mtg .time{font-weight:700;color:var(--clay-d);font-size:14px;white-space:nowrap;min-width:120px}
+  .mtg.law .time{color:#4f5444}
+  .mtg .title{font-weight:600;font-size:15.5px;flex:1;min-width:140px}
+  .mtg .meta{color:var(--ink-2);font-size:12.5px;margin:7px 0 0;display:flex;gap:8px;flex-wrap:wrap}
+  .mtg .meta .tag{background:var(--sand);border-radius:6px;padding:2px 8px}
+  .badge{font-size:11px;font-weight:600;color:#fff;background:var(--terra);border-radius:6px;padding:2px 8px;white-space:nowrap}
+  .mtg.law .badge{background:var(--olive)}
+  a.join{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;text-decoration:none;
+    color:#fff;background:var(--clay);border-radius:6px;padding:4px 11px;white-space:nowrap}
+  .mtg.law a.join{background:var(--olive)}
+  .perso{display:flex;align-items:center;gap:12px;padding:9px 12px;margin-bottom:6px;
+    border-radius:9px;border:1px dashed var(--line);cursor:pointer}
+  .perso .time{font-size:12.5px;color:var(--ink-2);min-width:120px;white-space:nowrap}
+  .perso .title{font-size:13.5px;color:var(--ink);flex:1}
+  .scrim{position:fixed;inset:0;background:rgba(58,50,38,.45);display:none;align-items:flex-start;
+    justify-content:center;padding:30px 12px;z-index:50;overflow:auto}
+  .scrim.open{display:flex}
+  .modal{background:var(--paper);max-width:620px;width:100%;border-radius:16px;box-shadow:0 24px 60px rgba(50,35,15,.35);
+    border:1px solid var(--line);overflow:hidden}
+  .mhead{padding:16px 20px 14px;background:linear-gradient(180deg,var(--cream),var(--paper));border-bottom:1px solid var(--line);position:relative}
+  .mhead h2{margin:0;font-size:17px;color:var(--clay-d);padding-right:32px}
+  .mhead .when{color:var(--ink-2);font-size:13px;margin-top:5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .x{position:absolute;top:13px;right:14px;border:none;background:var(--sand);width:30px;height:30px;border-radius:50%;
+    cursor:pointer;font-size:17px;color:var(--ink-2);line-height:1}
+  .mbody{padding:6px 20px 22px;max-height:66vh;overflow:auto}
+  .sec{margin-top:16px}
+  .sec h3{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--gold);margin:0 0 8px;font-weight:700}
+  .mailitem{border-left:3px solid var(--terra);padding:8px 11px;margin-bottom:8px;background:var(--cream);border-radius:0 8px 8px 0}
+  .mailitem a{color:var(--clay-d);text-decoration:none;font-weight:600;font-size:13.5px}
+  .mailitem .mm{font-size:11.5px;color:var(--ink-2);margin-top:2px}
+  .mailitem .pv{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+  .none{color:var(--ink-2);font-style:italic;font-size:13px}
+  .gran{background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:13px 15px;font-size:13.5px}
+  .gran .gtitle{font-weight:700;color:var(--clay-d);font-size:13.5px}
+  .gran .gdate{font-size:11.5px;color:var(--ink-2);margin:2px 0 6px}
+  .gran h4{font-size:13px;color:var(--olive);margin:12px 0 4px}
+  .gran ul{margin:4px 0 4px 2px;padding-left:18px}
+  .gran li{margin:3px 0}
+  .gran p{margin:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tomorrow's Schedule</h1>
+  <div class="sub" id="hDate"></div>
+  <div class="gen" id="hGen"></div>
+  <div class="legend">
+    <span><i class="dot pc"></i> Peregrine</span>
+    <span><i class="dot law"></i> M. Shawn Law</span>
+    <span>· Tap any item for updates &amp; last-call notes</span>
+  </div>
+  <div id="alldayWrap" class="allday"></div>
+  <div id="board"></div>
+</div>
+
+<div class="scrim" id="scrim">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="mhead">
+      <button class="x" id="closeX" aria-label="Close">×</button>
+      <h2 id="mTitle"></h2>
+      <div class="when" id="mWhen"></div>
+    </div>
+    <div class="mbody">
+      <div class="sec"><h3>Email updates since previous call</h3><div id="mMail"></div></div>
+      <div class="sec"><h3>Previous call — Granola summary</h3><div id="mGran"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== Baked snapshot data (refreshed each morning by the daily job) ===== */
+const ACCT = {pc:"peregrine-pc.com", law:"mshawnlaw.com"};
+// open each item in the mailbox it actually lives in, otherwise Outlook says "moved or deleted"
+function dl(id, acct){ return "https://outlook.office.com/owa/"+(acct?encodeURIComponent(acct)+"/":"")+"?ItemID="+id+"&exvsurl=1&viewmodel=ReadMessageItem"; }
+
+const KCG2 = `### QuickBooks Transition & Tax Preparation
+- Converting 2020–2025 QuickBooks Desktop files to Rullet; accepting current state as "good enough" for tax purposes only
+- Shipping files to Dave Berger and Johnny Huntblood in QuickBooks format; adjusting entries from accountants will be final changes
+- All converted records marked with "Q" to indicate QuickBooks origin
+
+### KCG2 Cleanup Strategy (3–4 Month Project)
+- **Tier 1**: Track SS2012 money flow — FBO Regional, FBSS 1993, SS2012 → Kiss Capital Group 2 (incl. 5700/5600 Collins accounts)
+- **Tier 2**: Triple net companies + Oakland Denver Parking inputs
+- **Tier 3**: Additional funding sources — AMC 2, CEF, SSRLT, Kiss Nice Trust #5, SSM RLT and RSL RLT
+
+### Banking & Systems Setup
+- **Critical blocker**: Need complete bank access and 7+ years of statements (Truist/SunTrust, Comerica, Northern, UBS, First National, Flagstar, Pershing)
+- Effective 6/1: taking over monthly reconciliations and cash management
+- New entity setup: Triple N NA6899, Collins Sterling Leasing, Selvin Sports Holdings on Rullet
+
+### Next Steps
+- **Maris**: set up bank access and send introduction emails
+- Review Rachel and Seth ILET; check status of 2010 GRATs; circulate Colon memo for sports holdings
+- Set up Mercury and Ramp accounts for both entities
+- **Casey**: map out project tracking system and timeline
+- **Fee structure**: Craig to propose fixed-fee arrangement instead of hourly`;
+
+const TIGER = `### Tiger Mineral Transaction Documentation
+- Sunshine State lawyer requesting formal documentation for the mineral rights deal — wants timing, closing dates, payment terms clarified
+- Current surface waiver contains payment terms but needs timing explanation
+- Closing tied to the real estate transaction, scheduled no later than August 27th
+
+### Action Items
+- **Tristan**: draft cover letter for the surface waiver on company letterhead, explaining the RE transaction and that mineral payment occurs at land closing (Aug 27 deadline)
+- **Michael**: call Tristan to initiate drafting; provide update after the rudder call and MRI appointment`;
+
+const seligPC = [
+  {subject:"Seligman Sports Internal Memo", from:"Casey Wagenaar", date:"Jun 8", id:"AAMkAGU2ZDAwMTk5LTQ0ODYtNDA0NS1iYmUwLTdjODE0ODVmNWM0OABGAAAAAAA9rlCopkJ2S4LLq8I5NX8TBwAalhNMN7DpSoBQzx33uBSJAAAAAAEMAAAalhNMN7DpSoBQzx33uBSJAAMtLzlYAAA%3D", preview:"Seligman Sports — Ownership & 2026 Sale Memo, following the May 4 working sessions on the allocation."},
+  {subject:"Re: Org charts for BWP entities", from:"Tim Titchenal", date:"Jun 8", id:"AAMkAGU2ZDAwMTk5LTQ0ODYtNDA0NS1iYmUwLTdjODE0ODVmNWM0OABGAAAAAAA9rlCopkJ2S4LLq8I5NX8TBwAalhNMN7DpSoBQzx33uBSJAAAAAAEMAAAalhNMN7DpSoBQzx33uBSJAAMtLzmPAAA%3D", preview:"Buckwalter Place / Seligman Acquisition Entities organization charts (updated 6/8)."},
+  {subject:"Wires needed – REVISED", from:"Merys Montero", date:"Jun 8", id:"AAMkAGU2ZDAwMTk5LTQ0ODYtNDA0NS1iYmUwLTdjODE0ODVmNWM0OABGAAAAAAA9rlCopkJ2S4LLq8I5NX8TBwAalhNMN7DpSoBQzx33uBSJAAAAAAEMAAAalhNMN7DpSoBQzx33uBSJAAMtLzmHAAA%3D", preview:"Seth Seligman Meltzer RLT — $100,000 loan wire to Comerica; revised wire details."},
+  {subject:"Peregrine / Ignition Forward SOW No. 2", from:"Andrew Moss", date:"Jun 8", id:"AAMkAGU2ZDAwMTk5LTQ0ODYtNDA0NS1iYmUwLTdjODE0ODVmNWM0OABGAAAAAAA9rlCopkJ2S4LLq8I5NX8TBwAalhNMN7DpSoBQzx33uBSJAAAAAAEMAAAalhNMN7DpSoBQzx33uBSJAAMtLzltAAA%3D", preview:"SOW scoped within Peregrine's Seligman matter; term June 1–Dec 31, $30,000 monthly."}
+];
+const seligLaw = [
+  {subject:"Re: Seligman: June 18 Office Space", from:"Michael Shawn", date:"Jun 9", id:"AAMkADYyYzA5MWYwLTAxYjItNDY1Zi05N2JkLWUzNGQ5OTM2NmQzYQBGAAAAAADvLbi3Da5MSb8L3RRhi3K8BwDEJd5SyD4uQJr3X4p%2F3%2BHKAAAAAAEJAADEJd5SyD4uQJr3X4p%2F3%2BHKAAg2zeLeAAA%3D", preview:"Coordinating June 18 office space; Gladys needs names of all attendees (Hon. Shira Scheindlin)."},
+  {subject:"Seligman: Sand Seligman RLT (next steps)?", from:"Michael Shawn", date:"Jun 8", id:"AAMkADYyYzA5MWYwLTAxYjItNDY1Zi05N2JkLWUzNGQ5OTM2NmQzYQBGAAAAAADvLbi3Da5MSb8L3RRhi3K8BwDEJd5SyD4uQJr3X4p%2F3%2BHKAAAAAAEPAADEJd5SyD4uQJr3X4p%2F3%2BHKAAg2vqCzAAA%3D", preview:"Thanks for joining; will send the invite for the call with the Senator and finalize the participant list."},
+  {subject:"Corporate Filing – Seligman Sports Holdings LLC", from:"FL Dept. of State", date:"Jun 8", id:"AAMkADYyYzA5MWYwLTAxYjItNDY1Zi05N2JkLWUzNGQ5OTM2NmQzYQBGAAAAAADvLbi3Da5MSb8L3RRhi3K8BwDEJd5SyD4uQJr3X4p%2F3%2BHKAAAAAAFQAADEJd5SyD4uQJr3X4p%2F3%2BHKAAg3Vzc9AAA%3D", preview:"Online transmitted document received for SELIGMAN SPORTS HOLDINGS LLC; document needs correction."}
+];
+const pxgMail = [
+  {subject:"Fwd: List of SF Assets", from:"Gambhir Kaushek", date:"Jun 8", id:"AAMkAGU2ZDAwMTk5LTQ0ODYtNDA0NS1iYmUwLTdjODE0ODVmNWM0OABGAAAAAAA9rlCopkJ2S4LLq8I5NX8TBwAalhNMN7DpSoBQzx33uBSJAAAAAAEMAAAalhNMN7DpSoBQzx33uBSJAAMtLzmNAAA%3D", preview:"List of assets from the call: Uber Headquarters, Genesis Towers, Gateway of Pacific Phase II, Burlingame Point, SOMA…"},
+  {subject:"PXG Wire Instructions", from:"Merys Montero", date:"Jun 8", id:"AAMkAGU2ZDAwMTk5LTQ0ODYtNDA0NS1iYmUwLTdjODE0ODVmNWM0OABGAAAAAAA9rlCopkJ2S4LLq8I5NX8TBwAalhNMN7DpSoBQzx33uBSJAAAAAAEMAAAalhNMN7DpSoBQzx33uBSJAAMtLzmCAAA%3D", preview:"Name on Account: PXG LLC — Chase Bank wire instructions for the transfer."},
+  {subject:"E2 Claude Transcript", from:"Michael Shawn", date:"Jun 8", id:"AAMkAGU2ZDAwMTk5LTQ0ODYtNDA0NS1iYmUwLTdjODE0ODVmNWM0OABGAAAAAAA9rlCopkJ2S4LLq8I5NX8TBwAalhNMN7DpSoBQzx33uBSJAAAAAAEJAAAalhNMN7DpSoBQzx33uBSJAAMtqU%2B5AAA%3D", preview:"PXG / E2 Matter — conversation transcript: agency analysis, draft correspondence, damages assessment."}
+];
+
+seligPC.forEach(m=>m.acct="peregrine-pc.com");
+pxgMail.forEach(m=>m.acct="peregrine-pc.com");
+seligLaw.forEach(m=>m.acct="mshawnlaw.com");
+
+const PXGJOIN  = "https://teams.microsoft.com/l/meetup-join/19%3ameeting_MmY4OWUxNDItZGMwMi00ZjM4LWEyZDctODU5MGExMWFmNGUw%40thread.v2/0?context=%7b%22Tid%22%3a%228190b8f0-f43f-46ba-8357-707cbebb31ef%22%2c%22Oid%22%3a%228921cf93-314e-44c5-9b52-3448232942f6%22%7d";
+const SELIGJOIN= "https://teams.microsoft.com/l/meetup-join/19%3ameeting_ZGU4NDc1ZGYtNDgxYS00ZGMxLTllNjYtMjU2YzNkOGU3MWVk%40thread.v2/0?context=%7b%22Tid%22%3a%228190b8f0-f43f-46ba-8357-707cbebb31ef%22%2c%22Oid%22%3a%22249106ce-ef0d-4fc8-8985-33099bb35a58%22%7d";
+
+const DATA = {
+  dateLabel: "Tuesday, June 9, 2026",
+  generatedLabel: "Snapshot generated Mon, Jun 8 · refreshes each morning",
+  allDay: [
+    {title:"Hunter Italy (OOO)", src:"pc"},
+    {title:"NP Cali (OOO)", src:"pc"},
+    {title:"Casey Ignition — in office (1680 Michigan Ave)", src:"law"},
+    {title:"Seth — American Express", src:"law"},
+    {title:"Sandy — AmEx Platinum", src:"law"}
+  ],
+  timed: [
+    {time:"8:00–8:30 AM", subject:"PXG Daily Internal", src:"pc", work:true, join:PXGJOIN, loc:"Microsoft Teams", guests:6,
+      prevTitle:"PXG: P28 Tiger Mineral Cover Letter Request", prevDate:"Tue, June 3", summary:TIGER, mail:pxgMail},
+    {time:"8:30 AM–3:00 PM", subject:"Internal: Seligman Accounting", src:"pc", work:true, join:SELIGJOIN, loc:"Microsoft Teams", guests:2,
+      prevTitle:"Internal: Seligman Accounting (KCG II Session)", prevDate:"Mon, June 8", summary:KCG2, mail:seligPC},
+    {time:"11:15 AM–12:00 PM", subject:"Drive + casey", src:"law", work:false, prevTitle:"", mail:[]},
+    {time:"12:00–3:00 PM", subject:"MRA head & Spine + MRI thoracic spine (Per Mordachia)", src:"pc", work:false, loc:"1661 SW 37th Ave, Suite 100, Miami", prevTitle:"", mail:[]},
+    {time:"3:00–4:00 PM", subject:"Drive + casey", src:"pc", work:false, prevTitle:"", mail:[]},
+    {time:"4:00–6:00 PM", subject:"Casey Seligman Accounting", src:"law", work:true, loc:"In person", guests:0,
+      prevTitle:"Internal: Seligman Accounting (KCG II Session)", prevDate:"Mon, June 8", summary:KCG2, mail:seligLaw},
+    {time:"6:00–7:00 PM", subject:"Pickup: Harriet Helfman (DL 866)", src:"pc", work:false, prevTitle:"", mail:[]},
+    {time:"7:00–8:00 PM", subject:"Seligman: Dinner with Sandy", src:"pc", work:false,
+      prevTitle:"Internal: Seligman Accounting (KCG II Session)", prevDate:"Mon, June 8", summary:KCG2, mail:[seligPC[0], seligPC[2]]}
+  ]
+};
+
+/* ===== render ===== */
+function esc(s){ return (s==null?"":""+s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function inline(s){ return esc(s).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>"); }
+function mdToHtml(md){
+  const lines=(md||"").split("\n"); let html="",inList=false;
+  const flush=()=>{ if(inList){html+="</ul>";inList=false;} };
+  for(const raw of lines){
+    const line=raw.trim(); if(!line) continue;
+    let h=/^#{2,4}\s+(.*)/.exec(line);
+    if(h){ flush(); html+="<h4>"+esc(h[1])+"</h4>"; continue; }
+    let li=/^[-*]\s+(.*)/.exec(line);
+    if(li){ if(!inList){html+="<ul>";inList=true;} html+="<li>"+inline(li[1])+"</li>"; continue; }
+    flush(); html+="<p>"+inline(line)+"</p>";
+  }
+  flush(); return html;
+}
+
+document.getElementById("hDate").textContent = DATA.dateLabel;
+document.getElementById("hGen").textContent = DATA.generatedLabel;
+
+const adw=document.getElementById("alldayWrap");
+adw.innerHTML = DATA.allDay.map((e,i)=>`<span class="chip" data-ad="${i}"><i class="dot ${e.src}"></i>${esc(e.title)}</span>`).join("");
+
+let html = `<div class="group-label">The day, in order</div>`;
+DATA.timed.forEach((e,i)=>{ html += e.work ? workCard(e,i) : persoRow(e,i); });
+document.getElementById("board").innerHTML = html;
+
+function workCard(e,i){
+  const badge = e.join ? "Virtual" : (e.loc?"In person":"");
+  return `<div class="mtg ${e.src}" data-i="${i}">
+    <div class="row1">
+      <span class="time">${esc(e.time)}</span>
+      <span class="title">${esc(e.subject)}</span>
+      ${e.join?`<a class="join" href="${e.join}" target="_blank" rel="noopener">Join ↗</a>`:(badge?`<span class="badge">${badge}</span>`:"")}
+    </div>
+    <div class="meta">
+      <span><i class="dot ${e.src}"></i>${ACCT[e.src]}</span>
+      ${e.guests?`<span class="tag">${e.guests} guest${e.guests>1?"s":""}</span>`:""}
+      ${e.loc&&e.loc!=="Microsoft Teams"&&e.loc!=="In person"?`<span class="tag">📍 ${esc(e.loc)}</span>`:""}
+    </div>
+  </div>`;
+}
+function persoRow(e,i){
+  return `<div class="perso" data-i="${i}">
+    <span class="time">${esc(e.time)}</span>
+    <span class="title">${esc(e.subject)}</span>
+    <span><i class="dot ${e.src}"></i></span>
+  </div>`;
+}
+
+/* ===== modal ===== */
+const scrim=document.getElementById("scrim");
+document.getElementById("closeX").onclick=()=>scrim.classList.remove("open");
+scrim.onclick=(ev)=>{ if(ev.target===scrim) scrim.classList.remove("open"); };
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") scrim.classList.remove("open"); });
+
+document.getElementById("board").addEventListener("click",ev=>{
+  if(ev.target.closest("a")) return;
+  const el=ev.target.closest("[data-i]"); if(el) openModal(DATA.timed[+el.dataset.i]);
+});
+adw.addEventListener("click",ev=>{ const el=ev.target.closest("[data-ad]"); if(el) openModal({subject:DATA.allDay[+el.dataset.ad].title, src:DATA.allDay[+el.dataset.ad].src, time:"All day", prevTitle:"", mail:[]}); });
+
+function openModal(e){
+  scrim.classList.add("open");
+  document.getElementById("mTitle").textContent = e.subject;
+  document.getElementById("mWhen").innerHTML = `${esc(e.time)} · ${esc(ACCT[e.src])}` +
+    (e.join?` · <a class="join" href="${e.join}" target="_blank" rel="noopener">Join ↗</a>`:"");
+  // email
+  const mail=document.getElementById("mMail");
+  if(e.mail && e.mail.length){
+    mail.innerHTML = e.mail.map(m=>`<div class="mailitem">
+      <a href="${dl(m.id, m.acct)}" target="_blank" rel="noopener">${esc(m.subject)}</a>
+      <div class="mm">${esc(m.from)} · ${esc(m.date)}</div>
+      ${m.preview?`<div class="pv">${esc(m.preview)}</div>`:""}
+    </div>`).join("");
+  } else {
+    mail.innerHTML = `<div class="none">No email updates on this topic since the previous call.</div>`;
+  }
+  // granola
+  const gran=document.getElementById("mGran");
+  if(e.prevTitle){
+    gran.innerHTML = `<div class="gran">
+      <div class="gtitle">${esc(e.prevTitle)}</div>
+      <div class="gdate">${esc(e.prevDate||"")}</div>
+      ${mdToHtml(e.summary)}
+    </div>`;
+  } else {
+    gran.innerHTML = `<div class="none">No previous call available.</div>`;
+  }
+}
+</script>
+</body>
+</html>
